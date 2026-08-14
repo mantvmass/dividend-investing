@@ -1,0 +1,79 @@
+import type { ReactNode } from 'react'
+import { cn } from '@/shared/lib/utils'
+
+type StatProps = {
+  label: ReactNode
+  value: ReactNode
+  hint?: ReactNode
+  tone?: 'default' | 'positive' | 'negative'
+  className?: string
+}
+
+const toneClass = {
+  default: 'text-foreground',
+  positive: 'text-positive',
+  negative: 'text-negative',
+}
+
+/** A single figure. No border of its own: the container draws the box. */
+export function Stat({ label, value, hint, tone = 'default', className }: StatProps) {
+  return (
+    <div className={cn('px-5 py-4', className)}>
+      <p className="text-muted-foreground text-[0.8125rem]">{label}</p>
+      <p
+        className={cn(
+          'mt-1.5 text-[1.75rem] leading-tight font-semibold tracking-tight tabular-nums',
+          toneClass[tone],
+        )}
+      >
+        {value}
+      </p>
+      {hint ? (
+        <p className="text-muted-foreground mt-1.5 text-xs tabular-nums">{hint}</p>
+      ) : null}
+    </div>
+  )
+}
+
+/** The headline numbers, side by side in one box divided by hairlines. */
+export function StatRow({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div
+      className={cn(
+        'border-border bg-card divide-border grid divide-y rounded-lg border sm:grid-cols-3 sm:divide-x sm:divide-y-0',
+        className,
+      )}
+    >
+      {children}
+    </div>
+  )
+}
+
+/** Everything else, as a plain two column list rather than more boxes. */
+export function StatList({ children, className }: { children: ReactNode; className?: string }) {
+  return <dl className={cn('divide-border divide-y', className)}>{children}</dl>
+}
+
+export function StatListItem({
+  label,
+  value,
+  hint,
+  tone = 'default',
+}: {
+  label: ReactNode
+  value: ReactNode
+  hint?: ReactNode
+  tone?: 'default' | 'positive' | 'negative'
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-6 py-3">
+      <dt className="text-muted-foreground text-sm">{label}</dt>
+      <dd className="text-right">
+        <span className={cn('text-base font-medium tabular-nums', toneClass[tone])}>{value}</span>
+        {hint ? (
+          <span className="text-muted-foreground ml-2 text-xs tabular-nums">{hint}</span>
+        ) : null}
+      </dd>
+    </div>
+  )
+}
