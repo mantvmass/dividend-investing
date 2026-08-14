@@ -13,7 +13,15 @@ export function DataTable({
   className?: string
 }) {
   return (
-    <div className={cn('border-border overflow-x-auto rounded-lg border', className)}>
+    // `overscroll-x-contain` matters on a phone: without it, swiping a wide
+    // table past its last column hands the gesture to the browser and
+    // navigates back out of the page.
+    <div
+      className={cn(
+        'border-border overflow-x-auto overscroll-x-contain rounded-lg border',
+        className,
+      )}
+    >
       <table className={cn('w-full border-collapse text-sm', !dense && 'min-w-[52rem]')}>
         {children}
       </table>

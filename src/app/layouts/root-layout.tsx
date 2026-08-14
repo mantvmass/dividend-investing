@@ -15,7 +15,7 @@ export function RootLayout() {
   return (
     <div className="flex min-h-svh flex-col">
       <SiteHeader />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-12 sm:pb-16">
         <Outlet />
       </main>
       <SiteFooter />

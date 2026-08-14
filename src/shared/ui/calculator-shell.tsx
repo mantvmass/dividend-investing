@@ -22,15 +22,26 @@ export function CalculatorShell({
   className,
 }: CalculatorShellProps) {
   return (
-    <div className={cn('grid items-start gap-8 lg:grid-cols-[19rem_minmax(0,1fr)]', className)}>
+    <div
+      className={cn(
+        'grid items-start gap-6 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-8',
+        className,
+      )}
+    >
+      {/*
+       * Below lg the two columns become one, and the form comes first: on a
+       * phone the assumptions are what you scroll through and change, and the
+       * results follow underneath. Sticky is dropped there, since a pinned
+       * form would eat most of the screen.
+       */}
       <aside className="border-border bg-card relative z-0 rounded-lg border lg:sticky lg:top-20 lg:max-h-[calc(100svh-6rem)] lg:overflow-y-auto">
-        <h2 className="border-border bg-card sticky top-0 border-b px-5 py-3 text-sm font-semibold">
+        <h2 className="border-border bg-card z-10 border-b px-4 py-3 text-sm font-semibold sm:px-5 lg:sticky lg:top-0">
           {formTitle}
         </h2>
-        <div className="flex flex-col gap-5 px-5 py-5">{form}</div>
+        <div className="flex flex-col gap-5 px-4 py-5 sm:px-5">{form}</div>
       </aside>
 
-      <div className="flex flex-col gap-8">{children}</div>
+      <div className="flex flex-col gap-6 lg:gap-8">{children}</div>
     </div>
   )
 }

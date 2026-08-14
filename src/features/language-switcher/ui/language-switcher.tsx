@@ -21,7 +21,7 @@ export function LanguageSwitcher() {
             aria-checked={active}
             onClick={() => setLanguage(code)}
             className={cn(
-              'cursor-pointer rounded-sm px-2 py-1 text-xs transition-colors',
+              'cursor-pointer rounded-sm px-2 py-1.5 text-xs transition-colors sm:py-1',
               active
                 ? 'bg-background text-foreground font-medium shadow-xs'
                 : 'text-muted-foreground hover:text-foreground',

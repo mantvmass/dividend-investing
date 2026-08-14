@@ -1,0 +1,56 @@
+{
+  "name": "บัญชีปันผล - The Dividend Ledger",
+  "short_name": "บัญชีปันผล",
+  "description": "เครื่องมือคำนวณและวางแผนลงทุนหุ้นปันผลสำหรับนักลงทุนไทย",
+  "lang": "th",
+  "dir": "ltr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#131417",
+  "theme_color": "#131417",
+  "categories": ["finance", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "คำนวณปันผล",
+      "short_name": "ปันผล",
+      "url": "./dividend",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "เป้าหมาย และ DCA",
+      "short_name": "DCA",
+      "url": "./dca",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "พอร์ต และ ปฏิทินปันผล",
+      "short_name": "พอร์ต",
+      "url": "./portfolio",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

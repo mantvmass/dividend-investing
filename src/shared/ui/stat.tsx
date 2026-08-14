@@ -18,11 +18,13 @@ const toneClass = {
 /** A single figure. No border of its own: the container draws the box. */
 export function Stat({ label, value, hint, tone = 'default', className }: StatProps) {
   return (
-    <div className={cn('px-5 py-4', className)}>
+    <div className={cn('px-4 py-4 sm:px-5', className)}>
       <p className="text-muted-foreground text-[0.8125rem]">{label}</p>
       <p
         className={cn(
-          'mt-1.5 text-[1.75rem] leading-tight font-semibold tracking-tight tabular-nums',
+          // A long baht figure at 28px overflows a narrow phone, so it starts
+          // a step down and only grows once there is room.
+          'mt-1.5 text-2xl leading-tight font-semibold tracking-tight tabular-nums break-words sm:text-[1.75rem]',
           toneClass[tone],
         )}
       >
@@ -66,7 +68,7 @@ export function StatListItem({
   tone?: 'default' | 'positive' | 'negative'
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-6 py-3">
+    <div className="flex items-baseline justify-between gap-4 py-3 sm:gap-6">
       <dt className="text-muted-foreground text-sm">{label}</dt>
       <dd className="text-right">
         <span className={cn('text-base font-medium tabular-nums', toneClass[tone])}>{value}</span>

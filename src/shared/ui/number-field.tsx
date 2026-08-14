@@ -54,7 +54,9 @@ export function NumberField({
   return (
     <div
       className={cn(
-        'border-input bg-background focus-within:border-ring focus-within:ring-ring/25 flex h-9 items-center gap-1.5 rounded-md border px-3 transition-[color,box-shadow] focus-within:ring-[3px]',
+        // Taller on a phone, where this is a touch target rather than a
+        // pointer target.
+        'border-input bg-background focus-within:border-ring focus-within:ring-ring/25 flex h-10 items-center gap-1.5 rounded-md border px-3 transition-[color,box-shadow] focus-within:ring-[3px] sm:h-9',
         className,
       )}
     >
@@ -75,7 +77,9 @@ export function NumberField({
         }}
         onFocus={(event) => setDraft(event.target.value.replace(/[^0-9.-]/g, ''))}
         onBlur={() => setDraft(null)}
-        className="placeholder:text-muted-foreground w-full min-w-0 bg-transparent text-sm font-medium tabular-nums outline-none"
+        // 16px on small screens: anything smaller makes iOS Safari zoom the
+        // whole page the moment the field takes focus.
+        className="placeholder:text-muted-foreground w-full min-w-0 bg-transparent text-base font-medium tabular-nums outline-none sm:text-sm"
       />
       {suffix ? (
         <span className="text-muted-foreground shrink-0 text-sm select-none">{suffix}</span>

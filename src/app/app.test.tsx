@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { RouterProvider, createMemoryRouter } from 'react-router'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { routes } from './routes'
+import { REPO_URL } from '@/shared/config/site'
 import { dictionaries, i18n } from '@/shared/i18n'
 import { THEME_STORAGE_KEY } from '@/features/theme-toggle'
 import { TooltipProvider } from '@/shared/ui/tooltip'
@@ -107,6 +108,15 @@ describe('routing', () => {
     })
   })
 
+  test('the source repository is linked from the header and the footer', async () => {
+    renderApp('/')
+    await screen.findByText(th.home.toolsHeading)
+
+    const links = screen.getAllByRole('link', { name: th.common.repo.title })
+    expect(links.length).toBe(2)
+    for (const link of links) expect(link.getAttribute('href')).toBe(REPO_URL)
+  })
+
   test('the footer disclaimer is on every page', async () => {
     renderApp('/valuation')
     await screen.findByText(th.valuation.subtitle)
@@ -150,6 +160,14 @@ describe('language', () => {
 })
 
 describe('theme', () => {
+  test('dark is what a first time visitor gets', async () => {
+    renderApp('/')
+    await screen.findByText(th.home.toolsHeading)
+
+    await waitFor(() => expect(document.documentElement.classList.contains('dark')).toBe(true))
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull()
+  })
+
   test('toggling adds and removes the dark class and remembers the choice', async () => {
     renderApp('/')
     await screen.findByText(th.home.toolsHeading)
@@ -157,11 +175,19 @@ describe('theme', () => {
     const toggle = screen.getByRole('button', { name: new RegExp(th.common.theme.label) })
     fireEvent.click(toggle)
 
-    await waitFor(() => expect(document.documentElement.classList.contains('dark')).toBe(true))
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark')
-
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(th.common.theme.label) }))
     await waitFor(() => expect(document.documentElement.classList.contains('dark')).toBe(false))
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('light')
+
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(th.common.theme.label) }))
+    await waitFor(() => expect(document.documentElement.classList.contains('dark')).toBe(true))
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark')
+  })
+
+  test('a saved light choice survives a reload', async () => {
+    localStorage.setItem(THEME_STORAGE_KEY, 'light')
+    renderApp('/')
+    await screen.findByText(th.home.toolsHeading)
+
+    await waitFor(() => expect(document.documentElement.classList.contains('dark')).toBe(false))
   })
 })

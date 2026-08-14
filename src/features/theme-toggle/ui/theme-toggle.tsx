@@ -10,7 +10,7 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      className="text-muted-foreground hover:text-foreground cursor-pointer p-1.5 transition-colors"
+      className="text-muted-foreground hover:text-foreground flex size-9 cursor-pointer items-center justify-center rounded-md transition-colors"
       aria-label={`${d.common.theme.label}: ${theme === 'dark' ? d.common.theme.dark : d.common.theme.light}`}
       title={theme === 'dark' ? d.common.theme.light : d.common.theme.dark}
     >

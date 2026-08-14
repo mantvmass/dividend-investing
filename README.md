@@ -12,23 +12,28 @@ bun run lint     # oxlint
 bun run preview  # serve dist/
 ```
 
-## Tests
+## Installing it as an app
 
-`bun test`, in four layers:
+The site is a progressive web app, so a browser can put it on a home screen or
+a desktop and open it full screen, with no store involved.
 
-| File | Covers |
-| ---- | ------ |
-| `shared/lib/finance/finance.test.ts` | every formula against an independently derived closed form, plus the division-by-zero cases |
-| `shared/lib/finance/consistency.test.ts` | the calculators agreeing with each other and with their own charts, and monotonic properties (more tax is never more money, paying more often never hurts under DRIP) |
-| `shared/i18n/i18n.test.ts` | both dictionaries have identical keys, no empty strings, no Thai left untranslated in English |
-| `features/.../projection-form.test.tsx`, `shared/ui/number-field.test.tsx`, `entities/holding/holding.test.ts`, `pages/pages.test.tsx`, `pages/no-nan.test.tsx` | component behaviour, URL round trips, corrupt storage, every page rendering, and an adversarial sweep that asserts no page ever prints NaN |
-| `app/app.test.tsx` | routing, lazy chunks, navigation, language and theme, and that every route still resolves under a GitHub Pages project path |
+- `public/manifest.webmanifest` names it and points at the icons. Every URL in
+  it is relative, so the same file works at the domain root and under a
+  `/<repo>/` project path.
+- `public/sw.js` caches the shell. Navigations are network first and fall back
+  to the cached `index.html`, which is what keeps deep links working offline;
+  hashed build assets are stale while revalidate. `shared/lib/register-sw.ts`
+  registers it in production builds only, so `vite dev` never serves you a
+  stale bundle.
+- The install button in the header uses `beforeinstallprompt` where Chromium
+  offers it. Everywhere else, including iOS, it opens the manual steps for that
+  platform, because there is no API to open Safari's share sheet.
+- Icons in `public/icons/` are raster copies of `public/ledger.svg`, in the
+  sizes Android, iOS and desktop ask for, plus a maskable one whose artwork
+  sits inside the safe circle.
 
-`testing/happy-dom.ts` registers the DOM and reports a fixed element size,
-because happy-dom has no layout engine and Recharts refuses to draw into a
-zero-sized box. It says nothing about real layout, which only a browser can
-tell you. Recharts tooltips never go active there either, so the tooltip label
-is covered by unit tests on `chartCategory` instead.
+Dark is the default palette. Only an explicit choice of light overrides it, and
+the inline script in `index.html` applies whichever it is before first paint.
 
 ## Deployment
 

@@ -15,6 +15,42 @@ export const en: Dictionary = {
     },
     lang: { label: 'Language', th: 'ไทย', en: 'English' },
     theme: { label: 'Theme', light: 'Light', dark: 'Dark' },
+    repo: {
+      label: 'Source',
+      title: 'View this project on GitHub',
+    },
+    install: {
+      action: 'Install app',
+      title: 'Install as an app',
+      description:
+        'Add it to your home screen or desktop. It opens full screen like any other app, and every calculator keeps working offline.',
+      close: 'Got it',
+      ios: {
+        title: 'iPhone and iPad (Safari)',
+        steps: [
+          'Open this page in Safari.',
+          'Tap the share button, the square with an arrow, in the bottom bar.',
+          'Scroll down and choose "Add to Home Screen".',
+          'Tap "Add" in the top right.',
+        ],
+      },
+      android: {
+        title: 'Android (Chrome)',
+        steps: [
+          'Tap the three dot menu in the top right of the browser.',
+          'Choose "Install app" or "Add to Home screen".',
+          'Confirm, and the icon lands on your home screen.',
+        ],
+      },
+      desktop: {
+        title: 'Desktop (Chrome and Edge)',
+        steps: [
+          'Look at the address bar for the install icon, a screen with a down arrow.',
+          'Click it and choose "Install".',
+          'Or open the browser menu and choose "Install this site as an app".',
+        ],
+      },
+    },
     actions: {
       reset: 'Reset',
       copyLink: 'Copy link',
