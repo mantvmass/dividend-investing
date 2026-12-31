@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { LuPlus } from 'react-icons/lu'
-import { portfolioTotals, useHoldings, type Holding } from '@/entities/holding'
+import { metricsFor, portfolioTotals, useHoldings, type Holding } from '@/entities/holding'
 import { HoldingFormDialog } from '@/features/holding-form'
+import { PortfolioBackup } from '@/features/portfolio-backup'
 import { DividendCalendar } from '@/widgets/dividend-calendar'
 import { PortfolioTable } from '@/widgets/portfolio-table'
 import { useDict } from '@/shared/i18n'
 import { useDocumentTitle } from '@/shared/lib/use-document-title'
 import { useFormat } from '@/shared/lib/use-format'
 import { Button } from '@/shared/ui/button'
+import { DonutChart } from '@/shared/ui/donut-chart'
 import { PageHeader } from '@/shared/ui/page-header'
 import { Panel, Section } from '@/shared/ui/section'
 import { Stat, StatList, StatListItem, StatRow } from '@/shared/ui/stat'
@@ -18,7 +20,7 @@ export function PortfolioPage() {
   const format = useFormat()
   useDocumentTitle(d.portfolio.title)
 
-  const { holdings, loaded, upsert, remove, loadSample, clear } = useHoldings()
+  const { holdings, loaded, upsert, remove, loadSample, clear, replace } = useHoldings()
   const [editing, setEditing] = useState<Holding | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
 
@@ -42,6 +44,7 @@ export function PortfolioPage() {
         description={d.portfolio.subtitle}
         actions={
           <>
+            <PortfolioBackup holdings={holdings} onImport={replace} />
             {holdings.length > 0 ? (
               <TextButton onClick={clear}>{d.common.actions.clearAll}</TextButton>
             ) : null}
@@ -80,6 +83,7 @@ export function PortfolioPage() {
               hint={`${d.portfolio.summary.cost} ${format.money(totals.cost)}`}
             />
             <Stat
+              highlight
               label={d.portfolio.summary.annualDividend}
               value={format.money(totals.annualDividend)}
               tone="positive"
@@ -99,13 +103,26 @@ export function PortfolioPage() {
             onRemove={remove}
           />
 
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-2">
             <Panel>
               <h3 className="text-sm font-semibold">{d.portfolio.calendar.title}</h3>
               <p className="text-muted-foreground mt-1 mb-6 text-sm">
                 {d.portfolio.calendar.subtitle}
               </p>
               <DividendCalendar holdings={holdings} />
+            </Panel>
+
+            <Panel>
+              <h3 className="mb-5 text-sm font-semibold">{d.portfolio.allocation}</h3>
+              <DonutChart
+                items={holdings.map((holding) => ({
+                  label: holding.symbol,
+                  value: metricsFor(holding).marketValue,
+                }))}
+                formatValue={(value) => format.money(value)}
+                formatShare={(percent) => format.percent(percent, 1)}
+                otherLabel={d.common.other}
+              />
             </Panel>
 
             <Section title={d.common.sections.results} className="py-0">

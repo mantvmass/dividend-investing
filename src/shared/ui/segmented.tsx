@@ -28,7 +28,7 @@ export function Segmented<T extends string | number | boolean>({
       aria-label={ariaLabel}
       className={cn(
         'bg-muted inline-flex w-full gap-1 rounded-md p-1',
-        size === 'sm' ? 'h-8' : 'h-9',
+        size === 'sm' ? 'min-h-8' : 'min-h-9',
         className,
       )}
     >
@@ -42,7 +42,7 @@ export function Segmented<T extends string | number | boolean>({
             aria-checked={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              'focus-visible:ring-ring flex-1 cursor-pointer rounded-sm px-2 text-center whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none',
+              'focus-visible:ring-ring flex-1 cursor-pointer rounded-sm px-2 py-0.5 text-center text-balance transition-colors focus-visible:ring-2 focus-visible:outline-none',
               size === 'sm' ? 'text-xs' : 'text-sm',
               active
                 ? 'bg-background text-foreground shadow-xs'

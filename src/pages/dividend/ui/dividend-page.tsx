@@ -5,6 +5,7 @@ import { ProjectionReport } from '@/widgets/projection-report'
 import { useDict } from '@/shared/i18n'
 import { projectDividends } from '@/shared/lib/finance'
 import { useDocumentTitle } from '@/shared/lib/use-document-title'
+import { useFormat } from '@/shared/lib/use-format'
 import { CalculatorShell } from '@/shared/ui/calculator-shell'
 import { CopyLinkButton } from '@/shared/ui/copy-link-button'
 import { PageHeader } from '@/shared/ui/page-header'
@@ -12,6 +13,7 @@ import { TextButton } from '@/shared/ui/text-button'
 
 export function DividendPage() {
   const d = useDict()
+  const format = useFormat()
   const { form, update, reset } = useProjectionState()
   useDocumentTitle(d.dividend.title)
 
@@ -48,6 +50,10 @@ export function DividendPage() {
 
       <CalculatorShell
         formTitle={d.common.sections.assumptions}
+        summary={{
+          label: d.dividend.summary.endingBalance,
+          value: format.money(result.summary.endingBalance),
+        }}
         form={<ProjectionForm form={form} onChange={update} />}
       >
         <ProjectionReport result={result} />

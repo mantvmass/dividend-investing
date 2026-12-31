@@ -6,8 +6,9 @@ export type FireInput = {
   /** Safe withdrawal rate, in percent. */
   withdrawalRatePct: number
   currentPortfolio: number
+  /** Stays the same amount every month; it does not rise with inflation. */
   monthlyContribution: number
-  /** Nominal annual return, in percent. */
+  /** Annual return before inflation, in percent. */
   annualReturnPct: number
   /** Annual inflation, in percent. */
   inflationPct: number
@@ -27,8 +28,8 @@ export type FireResult = {
 }
 
 /**
- * Everything is worked in today's money: the portfolio grows at the real
- * return, so the target does not have to be re-inflated each year.
+ * The target is set in today's money and rises with inflation, while the
+ * portfolio grows at the full return on savings that stay flat.
  */
 export function planFire(input: FireInput): FireResult {
   const swr = input.withdrawalRatePct / 100
@@ -44,7 +45,8 @@ export function planFire(input: FireInput): FireResult {
           target: fireNumber,
           principal: input.currentPortfolio,
           contribution: input.monthlyContribution,
-          annualReturnPct: realReturnPct,
+          annualReturnPct: input.annualReturnPct,
+          inflationPct: input.inflationPct,
           periodsPerYear: 12,
         })
 

@@ -43,6 +43,12 @@ export function gordonGrowthValue(params: {
   return (params.dividendPerShare * (1 + g)) / (r - g)
 }
 
+/** How far the price sits below (positive) or above (negative) fair value, in percent of that value. */
+export function discountToFairValuePct(price: number, fairValue: number): number | null {
+  if (price <= 0 || fairValue <= 0) return null
+  return ((fairValue - price) / fairValue) * 100
+}
+
 /** Chowder number: current yield plus dividend growth, a common screen. */
 export function chowderNumber(currentYieldPct: number, dividendGrowthPct: number): number {
   return currentYieldPct + dividendGrowthPct

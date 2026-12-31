@@ -37,6 +37,20 @@ function typeInto(text: string) {
 }
 
 describe('NumberField', () => {
+  test('tabbing in selects the number, so typing replaces it', () => {
+    render(<Harness initial={10_000} />)
+    fireEvent.focus(input())
+    expect(input().value).toBe('10000')
+    expect([input().selectionStart, input().selectionEnd]).toEqual([0, 5])
+  })
+
+  test('clicking in leaves the caret alone', () => {
+    render(<Harness initial={10_000} />)
+    fireEvent.pointerDown(input())
+    fireEvent.focus(input())
+    expect(input().selectionStart).toBe(input().selectionEnd)
+  })
+
   test('groups digits while the field is not focused', () => {
     render(<Harness initial={1_234_567} />)
     expect(input().value).toBe('1,234,567')

@@ -1,6 +1,26 @@
 # The Dividend Ledger
 
-A set of dividend investing calculators.
+Calculators and planning tools for stock and fund investors, in Thai and
+English, for desktop and phone. Everything runs in the browser.
+
+| Group | Tools |
+| --- | --- |
+| Dividends | Long-run projection, income goal and DCA, tax on Thai and US stocks |
+| Stocks | Yield and target price, average cost, profit and position size |
+| Funds and planning | Fund fees and yearly return, compounding and FIRE, how long savings last |
+| Portfolio | Holdings with a dividend calendar and backup file, rebalancing |
+
+`src/shared/config/tools.ts` lists the tools and their groups; the home page,
+the desktop menus and the phone menu are all built from it. The sums live in
+`src/shared/lib/finance`, apart from the pages.
+
+Charts are Apache ECharts, drawn as SVG through `src/shared/ui/echart.tsx`,
+which registers only the parts in use. Type is Noto Sans and Noto Sans Thai.
+
+The income tax brackets and the withholding rates behind the tax tool are
+constants in `finance/tax.ts`. The documents they come from, with their dates,
+are listed in `src/pages/tax/model/sources.ts` and shown on the page. When the
+law changes, read the sources again and move `TAX_SOURCES_CHECKED`.
 
 ## Scripts
 

@@ -1,10 +1,12 @@
+import { enTools } from './en-tools'
 import type { Dictionary } from './th'
 
 export const en: Dictionary = {
+  ...enTools,
   common: {
     brand: 'The Dividend Ledger',
     brandLatin: 'บัญชีปันผล',
-    tagline: 'Calculators and planning tools for dividend investors',
+    tagline: 'Calculators and planning tools for stock and fund investors',
     nav: {
       home: 'Home',
       dividend: 'Dividend projection',
@@ -12,7 +14,21 @@ export const en: Dictionary = {
       valuation: 'Yield & value',
       fire: 'Compound & FIRE',
       portfolio: 'Portfolio & calendar',
+      average: 'Average cost',
+      trade: 'Profit and position size',
+      funds: 'Fund fees',
+      withdraw: 'How long money lasts',
+      tax: 'Stock tax (TH/US)',
+      rebalance: 'Rebalance',
     },
+    menu: {
+      main: 'Main menu',
+      all: 'All tools',
+      groups: { dividend: 'Dividends', stocks: 'Stocks', plan: 'Funds and planning', portfolio: 'Portfolio' },
+      short: { home: 'Home', dividend: 'Dividend', dca: 'DCA', portfolio: 'Portfolio', all: 'All' },
+    },
+    seeResults: 'See results',
+    other: 'Other',
     lang: { label: 'Language', th: 'ไทย', en: 'English' },
     theme: { label: 'Theme', light: 'Light', dark: 'Dark' },
     repo: {
@@ -64,6 +80,8 @@ export const en: Dictionary = {
       clearAll: 'Clear all',
       showTable: 'Show yearly table',
       hideTable: 'Hide table',
+      exportData: 'Back up',
+      importData: 'Import',
     },
     units: {
       years: 'years',
@@ -99,7 +117,7 @@ export const en: Dictionary = {
   },
 
   home: {
-    lede: 'Five tools for people who invest for cash flow rather than share price. Put in your own assumptions and see where the income lands.',
+    lede: 'Type in your own numbers and see the answer straight away: dividends, single stocks, funds, retirement, and the portfolio you hold. No account needed.',
     toolsHeading: 'Tools',
     howHeading: 'Reading the numbers',
     open: 'Open tool',
@@ -128,6 +146,30 @@ export const en: Dictionary = {
         title: 'Portfolio and dividend calendar',
         blurb:
           'Record what you hold, see total annual dividends, position weights, yield on cost, and which months the cash arrives.',
+      },
+      average: {
+        title: 'Average cost',
+        blurb: 'Combine purchases into one cost, or find how many shares it takes to reach the cost you want.',
+      },
+      trade: {
+        title: 'Profit and position size',
+        blurb: 'Net profit after fees, the break-even price, and how many shares to buy with a capped loss.',
+      },
+      funds: {
+        title: 'Fund fee comparison',
+        blurb: 'What a small difference in fees does over the years, and the average yearly return.',
+      },
+      withdraw: {
+        title: 'How long will the money last',
+        blurb: 'When your savings run out at this rate of spending, and the most you can take each month.',
+      },
+      tax: {
+        title: 'Tax on Thai and US stocks',
+        blurb: 'What dividends and share sales cost in tax, worked out step by step with sources.',
+      },
+      rebalance: {
+        title: 'Rebalance a portfolio',
+        blurb: 'What to buy or sell to get back to your target mix, or where new money should go.',
       },
     },
     concepts: {
@@ -208,7 +250,7 @@ export const en: Dictionary = {
       monthlyIncome: 'Average per month',
       totalDividends: 'Total dividends received',
       yieldOnCost: 'Yield on cost at the end',
-      totalGain: 'Growth on top of what you put in',
+      totalGain: 'Growth on top of what you put in, dividends included',
       totalContributions: 'Total money put in',
     },
     charts: {
@@ -231,9 +273,9 @@ export const en: Dictionary = {
       yieldOnCost: 'Yield on cost',
     },
     notes: {
-      one: 'Yield is held flat because the dividend and the share price are assumed to grow together.',
-      two: 'Contributions land at year end, so they earn nothing in the year they are made.',
-      three: 'Yield on cost uses the money invested as at the start of that year.',
+      one: '**Yield is held flat** because the dividend and the share price are assumed to grow together.',
+      two: 'Contributions land at year end, so they **earn nothing in the year they are made**.',
+      three: 'Yield on cost uses the money invested **as at the start of that year**.',
     },
   },
 
@@ -256,17 +298,21 @@ export const en: Dictionary = {
       currentPortfolio: { label: 'Portfolio today', help: 'What your investments are worth now.' },
       monthlyContribution: {
         label: 'Monthly saving',
-        help: 'New money added to the portfolio every month.',
+        help: 'New money added to the portfolio every month. The amount stays the same; it does not rise with inflation.',
       },
       annualReturn: {
         label: 'Total annual return',
-        help: 'Price plus dividends, assuming every dividend is reinvested.',
+        help: 'Price plus dividends before inflation, assuming every dividend is reinvested.',
+      },
+      inflation: {
+        label: 'Annual inflation',
+        help: 'The goal is in today’s money, so the capital it really takes rises with inflation every year. Enter 0 to leave it out.',
       },
       horizon: { label: 'Reach the goal within', help: 'The number of years you are giving yourself.' },
     },
     results: {
       capitalNeeded: 'Capital required',
-      capitalNeededHint: 'To produce the target income at the net yield above',
+      capitalNeededHint: 'In today’s money, at the net yield you entered',
       yearsNeeded: 'Time to reach the goal',
       monthlyNeeded: 'Required monthly saving',
       yearlyNeeded: 'Which is per year',
@@ -275,7 +321,8 @@ export const en: Dictionary = {
       reached: 'Goal already reached',
       neverReached: 'These numbers do not get there within 100 years. Try saving more or revisiting the return.',
       incomeNow: 'Income today',
-      chartTitle: 'The path to the goal',
+      atTarget: 'Capital required by then, with inflation',
+      chartTitle: 'The path to the goal (today’s money)',
       milestone: 'Milestones along the way',
       milestoneIncome: 'Monthly dividend',
       milestoneYears: 'Reached in',
@@ -324,11 +371,11 @@ export const en: Dictionary = {
     },
     notes: {
       gordon:
-        'Gordon Growth only fits companies that pay steadily and grow slowly and predictably. If your required return does not exceed the growth rate, the formula has no answer.',
+        'Gordon Growth only fits companies that **pay steadily and grow slowly and predictably**. If your required return does not exceed the growth rate, the formula has no answer.',
       payout:
-        'A sustainable payout ratio for an ordinary company usually sits between 40 and 70 percent. Property funds and REITs run much higher by design.',
+        'A sustainable payout ratio for an ordinary company usually sits between **40 and 70 percent**. Property funds and REITs run much higher by design.',
       chowder:
-        'The Chowder number is dividend yield plus dividend growth. A common screen keeps names scoring roughly 12 and above.',
+        'The Chowder number is dividend yield plus dividend growth. A common screen keeps names scoring roughly **12 and above**.',
     },
   },
 
@@ -340,11 +387,11 @@ export const en: Dictionary = {
       fields: {
         principal: { label: 'Starting amount', help: 'The first lump sum you put in.' },
         contribution: { label: 'Added each period', help: 'What you add every period.' },
-        annualReturn: { label: 'Annual return', help: 'The average yearly return you expect.' },
+        annualReturn: { label: 'Annual return', help: 'Growth over a whole year. At 8 percent, 100 baht becomes 108 after one year.' },
         years: { label: 'Time invested', help: 'How many years you leave it to work.' },
         frequency: {
           label: 'Contribution frequency',
-          help: 'How often you add money, compounding at the same interval.',
+          help: 'How often you add money. The yearly return is the same whichever you pick.',
           monthly: 'Monthly',
           quarterly: 'Quarterly',
           yearly: 'Yearly',
@@ -376,9 +423,9 @@ export const en: Dictionary = {
           help: 'How much you take out in the first year. The 4 percent rule is the common starting point; 3 to 3.5 is the cautious version.',
         },
         currentPortfolio: { label: 'Portfolio today', help: 'Total investments you already hold.' },
-        monthlyContribution: { label: 'Monthly saving', help: 'New money added every month.' },
+        monthlyContribution: { label: 'Monthly saving', help: 'New money added every month. The amount stays the same; it does not rise with inflation.' },
         annualReturn: { label: 'Annual return', help: 'Total return before inflation is taken out.' },
-        inflation: { label: 'Annual inflation', help: 'Subtracted from the return to keep everything in today’s money.' },
+        inflation: { label: 'Annual inflation', help: 'The portfolio you really need rises with inflation every year.' },
       },
       results: {
         fireNumber: 'Portfolio required',
@@ -391,7 +438,7 @@ export const en: Dictionary = {
         monthlyWithdrawal: 'Withdraw per month',
         never: 'These numbers do not reach the target within 100 years. Try saving more, spending less, or revisiting the return.',
         negativeReal: 'The return after inflation is negative, so the money loses value over time.',
-        chart: 'Portfolio against target',
+        chart: 'Portfolio against target (today’s money)',
       },
     },
   },
@@ -432,6 +479,12 @@ export const en: Dictionary = {
       subtitle: 'Expected dividends per month, from the frequency and first payment month you entered',
       noData: 'Add a holding to see the calendar',
       monthTotal: 'Month total',
+    },
+    allocation: 'Allocation',
+    backup: {
+      error: 'That file could not be read, or has no holdings in it',
+      confirm: 'Replace the current portfolio with this file. Holdings in the file',
+      done: 'Imported',
     },
     form: {
       addTitle: 'Add a holding',

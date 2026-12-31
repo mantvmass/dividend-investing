@@ -12,6 +12,12 @@ import { DividendPage } from './dividend'
 import { FirePage } from './fire'
 import { PortfolioPage } from './portfolio'
 import { ValuationPage } from './valuation'
+import { AveragePage } from './average'
+import { FundsPage } from './funds'
+import { RebalancePage } from './rebalance'
+import { TaxPage } from './tax'
+import { TradePage } from './trade'
+import { WithdrawPage } from './withdraw'
 import { HOLDINGS_STORAGE_KEY } from '@/entities/holding'
 import { dictionaries } from '@/shared/i18n'
 import { TooltipProvider } from '@/shared/ui/tooltip'
@@ -128,6 +134,47 @@ describe('no page ever renders NaN', () => {
     renderPage(<FirePage />, '/fire')
     fireEvent.click(screen.getByRole('radio', { name: d.fire.tabs.fire }))
     sweep('fire')
+  })
+
+  test('withdrawals', () => {
+    renderPage(<WithdrawPage />)
+    sweep('withdraw')
+  })
+
+  test('stock tax, Thai and US', () => {
+    renderPage(<TaxPage />)
+    fireEvent.click(screen.getByRole('radio', { name: d.tax.fields.venue.off }))
+    sweep('tax thai')
+    fireEvent.click(screen.getByRole('radio', { name: d.tax.tabs.us }))
+    sweep('tax us')
+  })
+
+  test('average cost, both modes', () => {
+    renderPage(<AveragePage />)
+    sweep('average lots')
+    fireEvent.click(screen.getByRole('radio', { name: d.average.tabs.target }))
+    sweep('average target')
+  })
+
+  test('trade, both modes', () => {
+    renderPage(<TradePage />)
+    sweep('trade profit')
+    fireEvent.click(screen.getByRole('radio', { name: d.trade.tabs.size }))
+    sweep('trade size')
+  })
+
+  test('funds, both modes', () => {
+    renderPage(<FundsPage />)
+    sweep('funds fees')
+    fireEvent.click(screen.getByRole('radio', { name: d.funds.tabs.cagr }))
+    sweep('funds cagr')
+  })
+
+  test('rebalance, both modes', () => {
+    renderPage(<RebalancePage />)
+    sweep('rebalance both')
+    fireEvent.click(screen.getByRole('radio', { name: d.rebalance.tabs.buyOnly }))
+    sweep('rebalance buy only')
   })
 
   test('portfolio with a degenerate holding', () => {

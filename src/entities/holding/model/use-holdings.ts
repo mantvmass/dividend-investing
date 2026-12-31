@@ -34,5 +34,7 @@ export function useHoldings() {
   const loadSample = useCallback(() => setHoldings(sampleHoldings), [])
   const clear = useCallback(() => setHoldings([]), [])
 
-  return { holdings, loaded, upsert, remove, loadSample, clear }
+  const replace = useCallback((next: Holding[]) => setHoldings(next), [])
+
+  return { holdings, loaded, upsert, remove, loadSample, clear, replace }
 }

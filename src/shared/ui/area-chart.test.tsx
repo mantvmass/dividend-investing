@@ -82,9 +82,8 @@ describe('AreaChart with awkward data', () => {
   })
 
   /*
-   * Axis ticks only. Recharts tooltips never go active under happy-dom, which
-   * has no layout, so the tooltip itself is covered by the unit tests on
-   * `chartCategory` in chart-tooltip.test.tsx rather than here.
+   * Axis ticks only. Hovering needs real layout, which happy-dom has not got,
+   * so the tooltip is covered by the unit tests in echart.test.tsx.
    */
   test('axis labels are formatted, and never NaN', () => {
     const { container } = render(
@@ -105,7 +104,7 @@ describe('AreaChart with awkward data', () => {
       />,
     )
 
-    expect(container.querySelector('.recharts-wrapper')).not.toBeNull()
+    expect(container.querySelector('svg')).not.toBeNull()
     // The x axis runs its own formatter over numeric ticks.
     expect(text()).toMatch(/\d+\s*ปี/)
     expectClean('axis labels')

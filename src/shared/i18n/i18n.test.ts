@@ -47,6 +47,16 @@ describe('translations', () => {
     }
   })
 
+  test('highlight markers come in pairs and stay in the notes that render them', () => {
+    for (const language of SUPPORTED_LANGUAGES) {
+      for (const [path, value] of entries(dictionaries[language] as unknown as Node)) {
+        if (!value.includes('**')) continue
+        expect(value.split('**').length % 2, `${language}.${path}`).toBe(1)
+        expect(path, `${language}.${path}`).toMatch(/notes?\b/i)
+      }
+    }
+  })
+
   test('the English dictionary is not silently falling back to Thai', () => {
     const leftovers = entries(dictionaries.en as unknown as Node)
       .filter(([path, value]) => THAI.test(value) && !THAI_IS_INTENTIONAL.has(path))

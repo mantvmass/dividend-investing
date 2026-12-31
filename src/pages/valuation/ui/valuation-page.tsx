@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useDict } from '@/shared/i18n'
 import {
   chowderNumber,
+  discountToFairValuePct,
   dividendYieldPct,
   futureDividendPerShare,
   gordonGrowthValue,
@@ -18,6 +19,7 @@ import { Field } from '@/shared/ui/field'
 import { AreaChart } from '@/shared/ui/area-chart'
 import { NumberField } from '@/shared/ui/number-field'
 import { PageHeader } from '@/shared/ui/page-header'
+import { Marked } from '@/shared/ui/marked'
 import { Panel, Section } from '@/shared/ui/section'
 import { Stat, StatList, StatListItem, StatRow } from '@/shared/ui/stat'
 import { TextField } from '@/shared/ui/text-field'
@@ -45,7 +47,7 @@ export function ValuationPage() {
     requiredReturnPct: requiredReturn,
     growthPct: growth,
   })
-  const marginPct = fairValue !== null && price > 0 ? ((fairValue - price) / price) * 100 : null
+  const marginPct = fairValue === null ? null : discountToFairValuePct(price, fairValue)
   const targetPrice = priceForTargetYield(dps, targetYield)
   const chowder = currentYield === null ? null : chowderNumber(currentYield, growth)
   const doubleIn = yearsToDouble(growth)
@@ -64,6 +66,10 @@ export function ValuationPage() {
 
       <CalculatorShell
         formTitle={d.common.sections.assumptions}
+        summary={{
+          label: d.valuation.results.fairValue,
+          value: fairValue === null ? '-' : format.money(fairValue, 2),
+        }}
         form={
           <>
             <Field label={d.valuation.fields.symbol.label} htmlFor="symbol">
@@ -172,6 +178,7 @@ export function ValuationPage() {
         <StatRow>
           <Stat label={d.valuation.results.currentYield} value={format.percent(currentYield)} />
           <Stat
+            highlight
             label={d.valuation.results.yieldOnCost}
             value={format.percent(yoc)}
             tone="positive"
@@ -183,10 +190,11 @@ export function ValuationPage() {
           />
         </StatRow>
 
-        <div className="grid gap-8 lg:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-2">
           <Section title={d.common.sections.results} className="py-0">
             <StatList>
               <StatListItem
+                highlight
                 label={d.valuation.results.fairValue}
                 value={fairValue === null ? '—' : format.money(fairValue, 2)}
                 tone={marginPct === null ? 'default' : marginPct >= 0 ? 'positive' : 'negative'}
@@ -201,6 +209,7 @@ export function ValuationPage() {
                 }
               />
               <StatListItem
+                highlight
                 label={d.valuation.results.priceForYield}
                 value={targetPrice === null ? '—' : format.money(targetPrice, 2)}
               />
@@ -229,9 +238,9 @@ export function ValuationPage() {
 
           <Section title={d.common.sections.notes} className="py-0">
             <ul className="text-muted-foreground space-y-3 text-sm leading-relaxed">
-              <li>{d.valuation.notes.gordon}</li>
-              <li>{d.valuation.notes.payout}</li>
-              <li>{d.valuation.notes.chowder}</li>
+              <li><Marked text={d.valuation.notes.gordon} /></li>
+              <li><Marked text={d.valuation.notes.payout} /></li>
+              <li><Marked text={d.valuation.notes.chowder} /></li>
             </ul>
           </Section>
         </div>

@@ -37,15 +37,20 @@ export function TableHead({ children }: { children: ReactNode }) {
   )
 }
 
-type ThProps = ThHTMLAttributes<HTMLTableCellElement> & { numeric?: boolean }
+type ThProps = ThHTMLAttributes<HTMLTableCellElement> & {
+  numeric?: boolean
+  /** Heads the column to read first. */
+  highlight?: boolean
+}
 
-export function Th({ children, numeric, className, ...props }: ThProps) {
+export function Th({ children, numeric, highlight, className, ...props }: ThProps) {
   return (
     <th
       scope="col"
       className={cn(
         'text-muted-foreground border-border border-b px-3 py-2.5 text-xs font-medium whitespace-nowrap',
         numeric ? 'text-right' : 'text-left',
+        highlight && 'bg-highlight-soft text-highlight font-semibold',
         className,
       )}
       {...props}
@@ -58,9 +63,11 @@ export function Th({ children, numeric, className, ...props }: ThProps) {
 type TdProps = TdHTMLAttributes<HTMLTableCellElement> & {
   numeric?: boolean
   muted?: boolean
+  /** In the column to read first. */
+  highlight?: boolean
 }
 
-export function Td({ children, numeric, muted, className, ...props }: TdProps) {
+export function Td({ children, numeric, muted, highlight, className, ...props }: TdProps) {
   return (
     <td
       className={cn(
@@ -68,6 +75,7 @@ export function Td({ children, numeric, muted, className, ...props }: TdProps) {
         // Figures carry the weight here: same width per digit, full contrast.
         numeric && 'text-right font-medium tabular-nums',
         muted && 'text-muted-foreground font-normal',
+        highlight && 'bg-highlight-soft text-highlight font-semibold',
         className,
       )}
       {...props}
@@ -77,11 +85,23 @@ export function Td({ children, numeric, muted, className, ...props }: TdProps) {
   )
 }
 
-export function Tr({ children, className }: { children: ReactNode; className?: string }) {
+export function Tr({
+  children,
+  highlight,
+  className,
+}: {
+  children: ReactNode
+  /** The row to read first: the goal, the final year, the reader's own bracket. */
+  highlight?: boolean
+  className?: string
+}) {
   return (
     <tr
       className={cn(
-        'even:bg-muted/25 hover:bg-muted/50 transition-colors last:[&>td]:border-b-0',
+        'transition-colors last:[&>td]:border-b-0',
+        highlight
+          ? 'bg-highlight-soft [&>td]:text-highlight [&>td]:font-semibold'
+          : 'even:bg-muted/25 hover:bg-muted/50',
         className,
       )}
     >

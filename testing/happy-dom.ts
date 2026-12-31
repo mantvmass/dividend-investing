@@ -5,8 +5,8 @@ import { GlobalRegistrator } from '@happy-dom/global-registrator'
 GlobalRegistrator.register({ url: 'http://localhost/' })
 
 /*
- * happy-dom has no layout engine, so every element measures 0 by 0 and Recharts
- * refuses to draw, warning on every render. Reporting a fixed size lets charts
+ * happy-dom has no layout engine, so every element measures 0 by 0 and ECharts
+ * warns and draws nothing. Reporting a fixed size lets charts
  * render in tests. It says nothing about real layout, which the browser does.
  */
 const SIZE = { width: 800, height: 300 }

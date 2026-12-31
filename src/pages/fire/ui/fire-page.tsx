@@ -26,7 +26,7 @@ export function FirePage() {
         title={d.fire.title}
         description={d.fire.subtitle}
         actions={
-          <div className="w-64">
+          <div className="w-72 max-w-full">
             <Segmented
               size="sm"
               value={tab}
@@ -75,6 +75,7 @@ function CompoundPanel() {
   return (
     <CalculatorShell
       formTitle={d.common.sections.assumptions}
+      summary={{ label: c.results.finalBalance, value: format.money(result.finalBalance) }}
       form={
         <>
           <Field
@@ -155,7 +156,7 @@ function CompoundPanel() {
       }
     >
       <StatRow>
-        <Stat label={c.results.finalBalance} value={format.money(result.finalBalance)} />
+        <Stat highlight label={c.results.finalBalance} value={format.money(result.finalBalance)} />
         <Stat label={c.results.realBalance} value={format.money(result.finalRealBalance)} />
         <Stat
           label={c.results.interest}
@@ -183,7 +184,7 @@ function CompoundPanel() {
             {
               key: 'contributed',
               label: c.results.legendContributed,
-              color: 'var(--chart-3)',
+              color: 'var(--muted-foreground)',
               values: result.rows.map((row) => row.contributed),
               dashed: true,
             },
@@ -232,16 +233,24 @@ function FirePanel() {
       compoundSchedule({
         principal: currentPortfolio,
         contribution: monthlyContribution,
-        annualReturnPct: result.realReturnPct,
+        annualReturnPct: returnPct,
         years: Math.min(60, chartYears),
         periodsPerYear: 12,
+        inflationPct,
       }),
-    [currentPortfolio, monthlyContribution, result.realReturnPct, chartYears],
+    [currentPortfolio, monthlyContribution, returnPct, chartYears, inflationPct],
   )
 
   return (
     <CalculatorShell
       formTitle={d.common.sections.assumptions}
+      summary={{
+        label: p.results.yearsToFire,
+        value:
+          result.yearsToFire === null
+            ? '-'
+            : `${format.years(result.yearsToFire)} ${d.common.units.years}`,
+      }}
       form={
         <>
           <Field
@@ -338,6 +347,7 @@ function FirePanel() {
           hint={p.results.fireNumberHint}
         />
         <Stat
+          highlight
           label={p.results.yearsToFire}
           value={
             result.yearsToFire === null
@@ -371,7 +381,7 @@ function FirePanel() {
               key: 'balance',
               label: d.fire.compound.results.legendBalance,
               color: 'var(--chart-1)',
-              values: schedule.rows.map((row) => row.balance),
+              values: schedule.rows.map((row) => row.realBalance),
               area: true,
             },
           ]}
@@ -381,6 +391,7 @@ function FirePanel() {
       <Section title={d.common.sections.results} className="py-0">
         <StatList className="max-w-md">
           <StatListItem
+            highlight
             label={p.results.atTarget}
             value={
               result.fireNumberAtTarget === null ? '—' : format.money(result.fireNumberAtTarget)

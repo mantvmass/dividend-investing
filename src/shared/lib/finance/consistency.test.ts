@@ -47,6 +47,42 @@ describe('the DCA planner agrees with itself', () => {
     expect(Math.abs(years! - goal.horizon)).toBeLessThanOrEqual(MONTH)
   })
 
+  test('the date asked for comes back, never a month late', () => {
+    for (const inflationPct of [0, 2.5, 6]) {
+      for (const annualReturnPct of [0, 3, 8, 12]) {
+        for (let years = 1; years <= 50; years++) {
+          const plan = {
+            target: capital,
+            principal: goal.current,
+            annualReturnPct,
+            periodsPerYear: 12,
+            inflationPct,
+          }
+          const contribution = contributionForTarget({ ...plan, years })
+          if (contribution === 0) continue
+          const reached = yearsToTarget({ ...plan, contribution })!
+          expect(reached).toBeLessThanOrEqual(years)
+          // Below inflation, buying power can peak earlier and then shrink back.
+          if (annualReturnPct >= inflationPct) expect(reached).toBe(years)
+        }
+      }
+    }
+  })
+
+  test('a goal in today\'s money keeps its buying power', () => {
+    const plan = {
+      principal: goal.current,
+      annualReturnPct: goal.returnPct,
+      years: goal.horizon,
+      periodsPerYear: 12,
+      inflationPct: 2.5,
+    }
+    const contribution = contributionForTarget({ ...plan, target: capital })
+    const last = compoundSchedule({ ...plan, contribution })
+    expect(last.finalRealBalance).toBeCloseTo(capital, 4)
+    expect(last.finalBalance).toBeCloseTo(capital * Math.pow(1.025, goal.horizon), 4)
+  })
+
   test('the 100 percent milestone is the same date as the headline answer', () => {
     const monthly = 15_000
     const args = {
@@ -112,11 +148,12 @@ describe('the FIRE planner agrees with its own chart', () => {
     const schedule = compoundSchedule({
       principal: input.currentPortfolio,
       contribution: input.monthlyContribution,
-      annualReturnPct: result.realReturnPct,
+      annualReturnPct: input.annualReturnPct,
       years: Math.ceil(result.yearsToFire!) + 1,
       periodsPerYear: 12,
+      inflationPct: input.inflationPct,
     })
-    const crossing = schedule.rows.find((row) => row.balance >= result.fireNumber!)
+    const crossing = schedule.rows.find((row) => row.realBalance >= result.fireNumber!)
     expect(crossing!.year).toBe(Math.ceil(result.yearsToFire!))
   })
 
@@ -201,7 +238,7 @@ describe('the projection behaves monotonically', () => {
     expect(summary.totalDividends).toBeCloseTo(running, 6)
   })
 
-  test('with no growth and no reinvestment the gain is exactly zero', () => {
+  test('with no growth and no reinvestment the gain is exactly the cash dividends', () => {
     const { summary } = projectDividends({
       ...base,
       drip: false,
@@ -209,7 +246,7 @@ describe('the projection behaves monotonically', () => {
       taxable: false,
       taxRatePct: 0,
     })
-    expect(summary.totalGain).toBeCloseTo(0, 6)
+    expect(summary.totalGain).toBeCloseTo(summary.totalDividends, 6)
     expect(summary.endingBalance).toBeCloseTo(summary.totalContributions, 6)
   })
 })

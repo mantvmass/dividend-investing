@@ -31,6 +31,7 @@ export function DcaPage() {
   const [current, setCurrent] = useState(500_000)
   const [monthly, setMonthly] = useState(15_000)
   const [returnPct, setReturnPct] = useState(8)
+  const [inflationPct, setInflationPct] = useState(2.5)
   const [horizon, setHorizon] = useState(15)
 
   const capitalNeeded = capitalForIncome(targetMonthly * 12, netYieldPct)
@@ -45,8 +46,9 @@ export function DcaPage() {
             contribution: monthly,
             annualReturnPct: returnPct,
             periodsPerYear: 12,
+            inflationPct,
           }),
-    [capitalNeeded, current, monthly, returnPct],
+    [capitalNeeded, current, monthly, returnPct, inflationPct],
   )
 
   const requiredMonthly = useMemo(
@@ -59,8 +61,9 @@ export function DcaPage() {
             annualReturnPct: returnPct,
             years: horizon,
             periodsPerYear: 12,
+            inflationPct,
           }),
-    [capitalNeeded, current, returnPct, horizon],
+    [capitalNeeded, current, returnPct, horizon, inflationPct],
   )
 
   const activeMonthly = mode === 'howLong' ? monthly : (requiredMonthly ?? 0)
@@ -77,9 +80,16 @@ export function DcaPage() {
         annualReturnPct: returnPct,
         years: chartYears,
         periodsPerYear: 12,
+        inflationPct,
       }),
-    [current, activeMonthly, returnPct, chartYears],
+    [current, activeMonthly, returnPct, chartYears, inflationPct],
   )
+
+  const yearsAway = mode === 'howLong' ? years : horizon
+  const capitalAtTarget =
+    capitalNeeded === null || yearsAway === null
+      ? null
+      : capitalNeeded * Math.pow(1 + inflationPct / 100, yearsAway)
 
   const incomeNow = (current * netYieldPct) / 100 / 12
   const progressPct = capitalNeeded && capitalNeeded > 0 ? (current / capitalNeeded) * 100 : 0
@@ -96,9 +106,10 @@ export function DcaPage() {
         contribution: activeMonthly,
         annualReturnPct: returnPct,
         periodsPerYear: 12,
+        inflationPct,
       }),
     }))
-  }, [capitalNeeded, targetMonthly, current, activeMonthly, returnPct])
+  }, [capitalNeeded, targetMonthly, current, activeMonthly, returnPct, inflationPct])
 
   return (
     <>
@@ -106,6 +117,17 @@ export function DcaPage() {
 
       <CalculatorShell
         formTitle={d.common.sections.assumptions}
+        summary={
+          mode === 'howLong'
+            ? {
+                label: d.dca.results.yearsNeeded,
+                value: years === null ? '-' : `${format.years(years)} ${d.common.units.years}`,
+              }
+            : {
+                label: d.dca.results.monthlyNeeded,
+                value: requiredMonthly === null ? '-' : format.money(requiredMonthly),
+              }
+        }
         form={
           <>
             <Segmented
@@ -194,6 +216,21 @@ export function DcaPage() {
                 max={30}
               />
             </Field>
+
+            <Field
+              label={d.dca.fields.inflation.label}
+              help={d.dca.fields.inflation.help}
+              htmlFor="dca-inflation"
+            >
+              <NumberField
+                id="dca-inflation"
+                value={inflationPct}
+                onChange={setInflationPct}
+                suffix="%"
+                decimals={2}
+                max={20}
+              />
+            </Field>
           </>
         }
       >
@@ -206,6 +243,7 @@ export function DcaPage() {
 
           {mode === 'howLong' ? (
             <Stat
+              highlight
               label={d.dca.results.yearsNeeded}
               value={years === null ? '—' : `${format.years(years)} ${d.common.units.years}`}
               tone={years === null ? 'negative' : 'positive'}
@@ -213,6 +251,7 @@ export function DcaPage() {
             />
           ) : (
             <Stat
+              highlight
               label={d.dca.results.monthlyNeeded}
               value={requiredMonthly === null ? '—' : format.money(requiredMonthly)}
               tone="positive"
@@ -255,21 +294,21 @@ export function DcaPage() {
                 key: 'balance',
                 label: d.fire.compound.results.legendBalance,
                 color: 'var(--chart-1)',
-                values: schedule.rows.map((row) => row.balance),
+                values: schedule.rows.map((row) => row.realBalance),
                 area: true,
               },
               {
                 key: 'contributed',
                 label: d.fire.compound.results.legendContributed,
-                color: 'var(--chart-3)',
-                values: schedule.rows.map((row) => row.contributed),
+                color: 'var(--muted-foreground)',
+                values: schedule.rows.map((row) => row.realContributed),
                 dashed: true,
               },
             ]}
           />
         </Panel>
 
-        <div className="grid gap-8 lg:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-2">
           <Section title={d.common.sections.results} className="py-0">
             <StatList>
               <StatListItem label={d.dca.results.incomeNow} value={format.money(incomeNow)} />
@@ -280,6 +319,11 @@ export function DcaPage() {
               <StatListItem
                 label={d.dca.fields.monthlyContribution.label}
                 value={format.money(activeMonthly)}
+              />
+              <StatListItem
+                highlight
+                label={d.dca.results.atTarget}
+                value={capitalAtTarget === null ? '-' : format.money(capitalAtTarget)}
               />
             </StatList>
           </Section>
@@ -293,7 +337,7 @@ export function DcaPage() {
               </TableHead>
               <tbody>
                 {milestones.map((milestone) => (
-                  <Tr key={milestone.share}>
+                  <Tr key={milestone.share} highlight={milestone.share === 1}>
                     <Td className="font-medium tabular-nums">{format.money(milestone.income)}</Td>
                     <Td numeric muted>
                       {capitalNeeded === null ? '—' : format.money(capitalNeeded * milestone.share)}

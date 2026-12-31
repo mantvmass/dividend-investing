@@ -4,9 +4,10 @@
  */
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { RouterProvider, createMemoryRouter } from 'react-router'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { routes } from './routes'
 import { REPO_URL } from '@/shared/config/site'
+import { TOOL_GROUPS } from '@/shared/config/tools'
 import { dictionaries, i18n } from '@/shared/i18n'
 import { THEME_STORAGE_KEY } from '@/features/theme-toggle'
 import { TooltipProvider } from '@/shared/ui/tooltip'
@@ -31,6 +32,11 @@ function renderApp(entry = '/', basename?: string) {
   )
 }
 
+/** Radix menus open on pointer down, which a plain click does not send. */
+function openMenu(name: string) {
+  fireEvent.keyDown(screen.getByRole('button', { name }), { key: 'Enter' })
+}
+
 describe('routing', () => {
   test('the index route is home', async () => {
     renderApp('/')
@@ -43,6 +49,12 @@ describe('routing', () => {
     ['/valuation', th.valuation.subtitle],
     ['/fire', th.fire.subtitle],
     ['/portfolio', th.portfolio.subtitle],
+    ['/average', th.average.subtitle],
+    ['/funds', th.funds.subtitle],
+    ['/rebalance', th.rebalance.subtitle],
+    ['/tax', th.tax.subtitle],
+    ['/trade', th.trade.subtitle],
+    ['/withdraw', th.withdraw.subtitle],
   ])('%s loads its lazy page', async (path, marker) => {
     renderApp(path)
     expect(await screen.findByText(marker)).toBeDefined()
@@ -53,13 +65,27 @@ describe('routing', () => {
     expect(await screen.findByText(th.notFound.title)).toBeDefined()
   })
 
-  test('the header links navigate between calculators', async () => {
+  test('the header menus navigate between calculators', async () => {
     renderApp('/')
-    fireEvent.click(screen.getByRole('link', { name: th.common.nav.valuation }))
+    openMenu(th.common.menu.groups.stocks)
+    fireEvent.click(await screen.findByRole('menuitem', { name: th.common.nav.valuation }))
     expect(await screen.findByText(th.valuation.subtitle)).toBeDefined()
 
-    fireEvent.click(screen.getByRole('link', { name: th.common.nav.fire }))
+    openMenu(th.common.menu.groups.plan)
+    fireEvent.click(await screen.findByRole('menuitem', { name: th.common.nav.fire }))
     expect(await screen.findByText(th.fire.subtitle)).toBeDefined()
+  })
+
+  test('the phone sheet lists every tool and closes on a choice', async () => {
+    renderApp('/')
+    fireEvent.click(screen.getByRole('button', { name: th.common.menu.short.all }))
+    const sheet = await screen.findByRole('dialog')
+    for (const key of TOOL_GROUPS.flatMap((group) => group.tools)) {
+      expect(within(sheet).getByRole('link', { name: th.common.nav[key] })).toBeDefined()
+    }
+    fireEvent.click(within(sheet).getByRole('link', { name: th.common.nav.tax }))
+    expect(await screen.findByText(th.tax.subtitle)).toBeDefined()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
   test('the brand goes home', async () => {
@@ -72,7 +98,7 @@ describe('routing', () => {
   test('the current page is marked in the navigation', async () => {
     renderApp('/dca')
     await screen.findByText(th.dca.subtitle)
-    const link = screen.getByRole('link', { name: th.common.nav.dca })
+    const link = screen.getByRole('link', { name: th.common.menu.short.dca })
     expect(link.getAttribute('aria-current')).toBe('page')
   })
 
@@ -96,7 +122,7 @@ describe('routing', () => {
 
     test('navigation keeps the prefix', async () => {
       renderApp(`${BASE}/`, BASE)
-      const link = screen.getByRole('link', { name: th.common.nav.portfolio })
+      const link = screen.getByRole('link', { name: th.common.menu.short.portfolio })
       expect(link.getAttribute('href')).toBe(`${BASE}/portfolio`)
       fireEvent.click(link)
       expect(await screen.findByText(th.portfolio.subtitle)).toBeDefined()

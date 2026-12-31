@@ -4,6 +4,7 @@ import type { ProjectionResult } from '@/shared/lib/finance'
 import { useFormat } from '@/shared/lib/use-format'
 import { DataTable, TableHead, Td, Th, Tr } from '@/shared/ui/data-table'
 import { AreaChart } from '@/shared/ui/area-chart'
+import { Marked } from '@/shared/ui/marked'
 import { Panel, Section } from '@/shared/ui/section'
 import { Segmented } from '@/shared/ui/segmented'
 import { Stat, StatList, StatListItem, StatRow } from '@/shared/ui/stat'
@@ -51,7 +52,7 @@ export function ProjectionReport({ result }: ProjectionReportProps) {
         {
           key: 'contributed',
           label: d.dividend.charts.contributed,
-          color: 'var(--chart-3)',
+          color: 'var(--muted-foreground)',
           values: data.contributed,
           dashed: true,
         },
@@ -92,6 +93,7 @@ export function ProjectionReport({ result }: ProjectionReportProps) {
           value={format.money(summary.endingBalance)}
         />
         <Stat
+          highlight
           label={d.dividend.summary.annualIncome}
           value={format.money(summary.annualIncome)}
           tone="positive"
@@ -124,10 +126,11 @@ export function ProjectionReport({ result }: ProjectionReportProps) {
         />
       </Panel>
 
-      <div className="grid gap-8 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-2">
         <Section title={d.common.sections.results} className="py-0">
           <StatList>
             <StatListItem
+              highlight
               label={d.dividend.summary.totalDividends}
               value={format.money(summary.totalDividends)}
             />
@@ -149,9 +152,9 @@ export function ProjectionReport({ result }: ProjectionReportProps) {
 
         <Section title={d.common.sections.notes} className="py-0">
           <ul className="text-muted-foreground space-y-2 text-sm leading-relaxed">
-            <li>{d.dividend.notes.one}</li>
-            <li>{d.dividend.notes.two}</li>
-            <li>{d.dividend.notes.three}</li>
+            <li><Marked text={d.dividend.notes.one} /></li>
+            <li><Marked text={d.dividend.notes.two} /></li>
+            <li><Marked text={d.dividend.notes.three} /></li>
           </ul>
         </Section>
       </div>
@@ -171,7 +174,9 @@ export function ProjectionReport({ result }: ProjectionReportProps) {
               <Th>{d.dividend.table.year}</Th>
               <Th numeric>{d.dividend.table.principal}</Th>
               <Th numeric>{d.dividend.table.gross}</Th>
-              <Th numeric>{d.dividend.table.net}</Th>
+              <Th numeric highlight>
+                {d.dividend.table.net}
+              </Th>
               <Th numeric>{d.dividend.table.contribution}</Th>
               <Th numeric>{d.dividend.table.newBalance}</Th>
               <Th numeric>{d.dividend.table.cumulative}</Th>
@@ -179,14 +184,16 @@ export function ProjectionReport({ result }: ProjectionReportProps) {
               <Th numeric>{d.dividend.table.yieldOnCost}</Th>
             </TableHead>
             <tbody>
-              {rows.map((row) => (
-                <Tr key={row.year}>
+              {rows.map((row, index) => (
+                <Tr key={row.year} highlight={index === rows.length - 1}>
                   <Td className="font-medium tabular-nums">{row.year}</Td>
                   <Td numeric>{format.money(row.principal)}</Td>
                   <Td numeric muted>
                     {format.money(row.grossDividend)}
                   </Td>
-                  <Td numeric>{format.money(row.netDividend)}</Td>
+                  <Td numeric highlight>
+                    {format.money(row.netDividend)}
+                  </Td>
                   <Td numeric muted>
                     {format.money(row.annualContribution)}
                   </Td>

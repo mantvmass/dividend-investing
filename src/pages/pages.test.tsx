@@ -2,14 +2,17 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { DcaPage } from './dca'
 import { DividendPage } from './dividend'
 import { FirePage } from './fire'
 import { HomePage } from './home'
 import { PortfolioPage } from './portfolio'
+import { TaxPage } from './tax'
+import { THAI_SOURCES, US_SOURCES, type TaxSource } from './tax/model/sources'
 import { ValuationPage } from './valuation'
 import { HOLDINGS_STORAGE_KEY, sampleHoldings } from '@/entities/holding'
+import { TOOL_GROUPS } from '@/shared/config/tools'
 import { dictionaries } from '@/shared/i18n'
 import { TooltipProvider } from '@/shared/ui/tooltip'
 
@@ -27,9 +30,9 @@ function renderPage(page: ReactNode, entry = '/') {
 }
 
 describe('every page renders', () => {
-  test('home lists all five tools', () => {
+  test('home lists every tool', () => {
     renderPage(<HomePage />)
-    for (const key of ['dividend', 'dca', 'valuation', 'fire', 'portfolio'] as const) {
+    for (const key of TOOL_GROUPS.flatMap((group) => group.tools)) {
       expect(screen.getByText(d.home.tools[key].title)).toBeDefined()
     }
   })
@@ -95,7 +98,8 @@ describe('portfolio page', () => {
     fireEvent.click(screen.getByText(d.common.actions.loadSample))
     expect(screen.queryByText(d.portfolio.empty.title)).toBeNull()
     for (const holding of sampleHoldings) {
-      expect(screen.getByText(holding.symbol)).toBeDefined()
+      // Once in the table and once beside the allocation chart.
+      expect(screen.getAllByText(holding.symbol)).toHaveLength(2)
     }
     expect(screen.getByText(d.portfolio.calendar.title)).toBeDefined()
   })
@@ -103,7 +107,7 @@ describe('portfolio page', () => {
   test('reads a portfolio back out of storage on load', () => {
     localStorage.setItem(HOLDINGS_STORAGE_KEY, JSON.stringify(sampleHoldings))
     renderPage(<PortfolioPage />, '/portfolio')
-    expect(screen.getByText('ADVANC')).toBeDefined()
+    expect(screen.getAllByText('ADVANC')).toHaveLength(2)
     expect(screen.queryByText(d.portfolio.empty.title)).toBeNull()
   })
 
@@ -113,10 +117,42 @@ describe('portfolio page', () => {
     expect(screen.getByText(d.portfolio.empty.title)).toBeDefined()
   })
 
+  test('a backup file brings a portfolio back', async () => {
+    renderPage(<PortfolioPage />, '/portfolio')
+    const load = (content: string) =>
+      fireEvent.change(screen.getByTestId('import-file'), {
+        target: { files: [new File([content], 'backup.json')] },
+      })
+
+    load('not json')
+    await waitFor(() => expect(screen.getByText(d.portfolio.backup.error)).toBeDefined())
+    expect(screen.getByText(d.portfolio.empty.title)).toBeDefined()
+
+    load(JSON.stringify({ version: 1, holdings: sampleHoldings }))
+    await waitFor(() => expect(screen.getAllByText('ADVANC')).toHaveLength(2))
+  })
+
   test('clearing empties the portfolio', () => {
     localStorage.setItem(HOLDINGS_STORAGE_KEY, JSON.stringify(sampleHoldings))
     renderPage(<PortfolioPage />, '/portfolio')
     fireEvent.click(screen.getByText(d.common.actions.clearAll))
     expect(screen.getByText(d.portfolio.empty.title)).toBeDefined()
+  })
+})
+
+describe('tax page', () => {
+  test('names every source with its date, for both countries', () => {
+    renderPage(<TaxPage />)
+    const check = (sources: TaxSource[]) => {
+      for (const source of sources) {
+        const link = screen.getByRole('link', { name: d.tax.sources.items[source.key].name })
+        expect(link.getAttribute('href')).toBe(source.url)
+        expect(link.parentElement?.textContent).toContain(d.tax.sources[source.dateKind])
+      }
+      expect(screen.getByText(new RegExp(d.tax.sources.checked))).toBeDefined()
+    }
+    check(THAI_SOURCES)
+    fireEvent.click(screen.getByRole('radio', { name: d.tax.tabs.us }))
+    check(US_SOURCES)
   })
 })

@@ -10,6 +10,7 @@ import {
 } from './index'
 import {
   chowderNumber,
+  discountToFairValuePct,
   dividendYieldPct,
   futureDividendPerShare,
   gordonGrowthValue,
@@ -61,6 +62,16 @@ describe('projectDividends', () => {
   test('monthly DRIP matches the closed form', () => {
     const { rows } = projectDividends({ ...base, drip: true, frequency: 12 })
     expect(rows[0].netDividend).toBeCloseTo(1_000_000 * (Math.pow(1 + 0.1 / 12, 12) - 1), 6)
+  })
+
+  test('shares bought with a dividend share in the growth left in the year', () => {
+    const { rows } = projectDividends({ ...base, drip: true, frequency: 2, growthPct: 21 })
+    // 50,000 buys at 1.1 times the opening price; the last payment buys at 1.21.
+    const held = 1_000_000 + 50_000 / 1.1
+    const second = held * 0.05
+    expect(rows[0].netDividend).toBeCloseTo(50_000 + second, 6)
+    expect(rows[0].newBalance).toBeCloseTo(held * 1.21 + second, 6)
+    expect(rows[0].dripValue + rows[0].priceGrowth).toBeCloseTo(rows[0].newBalance, 6)
   })
 
   test('withholding applies to every payment', () => {
@@ -121,11 +132,19 @@ describe('compounding', () => {
   }
 
   test('the schedule matches the annuity formula', () => {
-    const rate = 0.12 / 12
+    const rate = Math.pow(1.12, 1 / 12) - 1
     const growth = Math.pow(1 + rate, 60)
     const expected = 100_000 * growth + 10_000 * ((growth - 1) / rate)
     expect(compoundSchedule(plan).finalBalance).toBeCloseTo(expected, 6)
     expect(futureValue(plan)).toBeCloseTo(compoundSchedule(plan).finalBalance, 6)
+  })
+
+  test('8 percent a year is 8 percent, however often money goes in', () => {
+    for (const periodsPerYear of [1, 4, 12]) {
+      const one = { principal: 100, contribution: 0, annualReturnPct: 8, years: 1, periodsPerYear }
+      expect(compoundSchedule(one).finalBalance).toBeCloseTo(108, 9)
+      expect(futureValue(one)).toBeCloseTo(108, 9)
+    }
   })
 
   test('interest is whatever the contributions did not put in', () => {
@@ -205,7 +224,7 @@ describe('compounding', () => {
       annualReturnPct: 12,
       periodsPerYear: 12,
     })
-    const exact = Math.log(2) / Math.log(1 + 0.12 / 12) / 12
+    const exact = Math.log(2) / Math.log(1.12)
     expect(Math.abs((doubling ?? 0) - exact)).toBeLessThan(1 / 12)
   })
 
@@ -239,11 +258,12 @@ describe('financial independence', () => {
     const reached = futureValue({
       principal: input.currentPortfolio,
       contribution: input.monthlyContribution,
-      annualReturnPct: result.realReturnPct,
+      annualReturnPct: input.annualReturnPct,
       years: result.yearsToFire ?? 0,
       periodsPerYear: 12,
     })
-    expect(reached).toBeGreaterThanOrEqual(12_000_000)
+    expect(reached).toBeGreaterThanOrEqual(result.fireNumberAtTarget! * (1 - 1e-9))
+    expect(result.fireNumberAtTarget!).toBeGreaterThan(12_000_000)
   })
 
   test('a negative real return with no saving never gets there', () => {
@@ -275,6 +295,13 @@ describe('single stock metrics', () => {
     expect(
       gordonGrowthValue({ dividendPerShare: 9.5, requiredReturnPct: 4, growthPct: 4 }),
     ).toBeNull()
+  })
+
+  test('the distance from fair value is measured against that value', () => {
+    expect(discountToFairValuePct(280, 197.6)).toBeCloseTo(-41.7, 1)
+    expect(discountToFairValuePct(100, 150)).toBeCloseTo(33.33, 2)
+    expect(discountToFairValuePct(100, 0)).toBeNull()
+    expect(discountToFairValuePct(0, 100)).toBeNull()
   })
 
   test('the target price gives back the target yield', () => {

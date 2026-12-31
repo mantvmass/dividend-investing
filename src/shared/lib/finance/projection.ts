@@ -46,7 +46,7 @@ export type ProjectionSummary = {
   totalDividends: number
   totalContributions: number
   yieldOnCostPct: number
-  /** Ending balance minus every baht that was put in. */
+  /** Everything earned: ending balance plus dividends taken as cash, minus money put in. */
   totalGain: number
 }
 
@@ -62,8 +62,8 @@ export const MAX_PROJECTION_YEARS = 60
  *
  * Within a year, dividends are paid `frequency` times on the running balance,
  * taxed, and (with DRIP) added straight back so later payments in the same year
- * earn on top of them. Price growth is applied to the opening balance, and the
- * annual contribution lands at the end of the year, so it does not earn
+ * earn on top of them. The price climbs steadily through the year, so shares
+ * bought with a dividend cost that day's price and grow from there. The annual contribution lands at the end of the year, so it does not earn
  * dividends until the year after.
  *
  * Yield is held constant across years: the dividend per share and the share
@@ -87,21 +87,23 @@ export function projectDividends(input: ProjectionInput): ProjectionResult {
     const costBasis = Math.max(0, input.principal) + contribution * (year - 1)
 
     const periodRate = frequency > 0 ? yieldRate / frequency : 0
-    let compounding = opening
+    // Shares held, counted in baht at the opening price.
+    let held = opening
     let grossDividend = 0
     let netDividend = 0
 
     for (let period = 0; period < frequency; period++) {
-      const gross = compounding * periodRate
+      const gross = held * periodRate
       const net = gross * (1 - taxRate)
       grossDividend += gross
       netDividend += net
-      if (input.drip) compounding += net
+      if (input.drip) held += net / Math.pow(1 + priceRate, (period + 1) / frequency)
     }
 
-    const dripValue = input.drip ? compounding : opening
-    const priceGrowth = opening * priceRate
-    const newBalance = dripValue + priceGrowth + contribution
+    const closing = held * (1 + priceRate)
+    const dripValue = opening + (input.drip ? netDividend : 0)
+    const priceGrowth = closing - dripValue
+    const newBalance = closing + contribution
 
     cumulativeDividends += netDividend
 
@@ -134,7 +136,9 @@ export function projectDividends(input: ProjectionInput): ProjectionResult {
       totalDividends: last.cumulativeDividends,
       totalContributions: last.totalContributions,
       yieldOnCostPct: last.yieldOnCostPct,
-      totalGain: last.newBalance - last.totalContributions,
+      // Reinvested dividends are already inside the balance.
+      totalGain:
+        last.newBalance - last.totalContributions + (input.drip ? 0 : last.cumulativeDividends),
     },
   }
 }

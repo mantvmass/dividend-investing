@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useLanguage } from '@/shared/i18n'
 import { formatNumber, parseNumber } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
@@ -32,6 +32,8 @@ export function NumberField({
   const { locale } = useLanguage()
   const [draft, setDraft] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const pointerRef = useRef(false)
+  const selectRef = useRef(false)
 
   const display = draft ?? (Number.isFinite(value) ? formatNumber(value, locale, decimals) : '')
 
@@ -39,6 +41,14 @@ export function NumberField({
   useEffect(() => {
     if (document.activeElement !== inputRef.current) setDraft(null)
   }, [value])
+
+  // Tabbing in selects the number, but dropping the commas on focus loses that
+  // selection, and typing would then add digits to the old number.
+  useLayoutEffect(() => {
+    if (!selectRef.current) return
+    selectRef.current = false
+    inputRef.current?.select()
+  }, [draft])
 
   const commit = (raw: string) => {
     const parsed = parseNumber(raw)
@@ -75,8 +85,18 @@ export function NumberField({
           setDraft(event.target.value)
           commit(event.target.value)
         }}
-        onFocus={(event) => setDraft(event.target.value.replace(/[^0-9.-]/g, ''))}
-        onBlur={() => setDraft(null)}
+        onPointerDown={() => {
+          pointerRef.current = true
+        }}
+        onFocus={(event) => {
+          // A click puts the caret where it landed; anything else selects all.
+          selectRef.current = !pointerRef.current
+          setDraft(event.target.value.replace(/[^0-9.-]/g, ''))
+        }}
+        onBlur={() => {
+          pointerRef.current = false
+          setDraft(null)
+        }}
         // 16px on small screens: anything smaller makes iOS Safari zoom the
         // whole page the moment the field takes focus.
         className="placeholder:text-muted-foreground w-full min-w-0 bg-transparent text-base font-medium tabular-nums outline-none sm:text-sm"

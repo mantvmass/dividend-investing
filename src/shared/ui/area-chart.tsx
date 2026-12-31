@@ -1,7 +1,13 @@
-import { useMemo } from 'react'
-import { Area, AreaChart as RechartsAreaChart, CartesianGrid, ReferenceLine, XAxis, YAxis } from 'recharts'
-import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from './chart'
-import { cn } from '@/shared/lib/utils'
+import {
+  CHART_FONT,
+  ChartLegend,
+  EChart,
+  resolveColor,
+  tooltipBox,
+  tooltipContent,
+  tooltipIndex,
+  useChartTheme,
+} from './echart'
 
 export type ChartSeries = {
   key: string
@@ -12,24 +18,6 @@ export type ChartSeries = {
   /** Fill the area under the line. */
   area?: boolean
   dashed?: boolean
-}
-
-/** The key the pivoted rows use for the x value. */
-const CATEGORY_KEY = 'category'
-
-/**
- * Reads the x value back out of a tooltip payload.
- *
- * `ChartTooltipContent` only forwards the axis value to `labelFormatter` when
- * that value is a string. Ours are numbers (the year), so it forwards the
- * series label instead, and anything that treats the first argument as the
- * category ends up rendering NaN. The payload still carries the real row.
- */
-export function chartCategory(payload: unknown): number | null {
-  const first = Array.isArray(payload) ? payload[0] : undefined
-  const row = (first as { payload?: Record<string, unknown> } | undefined)?.payload
-  const value = Number(row?.[CATEGORY_KEY])
-  return Number.isFinite(value) ? value : null
 }
 
 type AreaChartProps = {
@@ -46,152 +34,121 @@ type AreaChartProps = {
   className?: string
 }
 
-/**
- * Recharts area chart on the shadcn chart primitives. Takes the series as
- * parallel arrays and pivots them into the row shape Recharts expects, so
- * callers keep passing plain arrays of numbers.
- */
+/** Lines over time, with the first one usually filled. */
 export function AreaChart({
   categories,
   series,
   formatValue,
   formatTooltip = formatValue,
-  formatCategory,
+  formatCategory = String,
   reference,
   height = 280,
   className,
 }: AreaChartProps) {
-  const data = useMemo(
-    () =>
-      categories.map((category, index) => {
-        const row: Record<string, number> = { [CATEGORY_KEY]: category }
-        for (const item of series) row[item.key] = item.values[index] ?? 0
-        return row
-      }),
-    [categories, series],
-  )
+  const theme = useChartTheme()
+  const colors = series.map((item) => resolveColor(item.color))
+  // A gap in the line is honest; a NaN on the axis is not.
+  const at = (item: ChartSeries, index: number) => {
+    const value = item.values[index]
+    return Number.isFinite(value) ? value : null
+  }
+  const last = categories.length - 1
 
-  const config = useMemo(
-    () =>
-      Object.fromEntries(
-        series.map((item) => [item.key, { label: item.label, color: item.color }]),
-      ) satisfies ChartConfig,
-    [series],
-  )
+  const option = {
+    animation: false,
+    textStyle: { fontFamily: CHART_FONT },
+    // Labels decide how much room the axes take, so long figures never clip.
+    grid: {
+      left: 4,
+      right: 12,
+      top: 16,
+      bottom: 4,
+      outerBoundsMode: 'same',
+      outerBoundsContain: 'axisLabel',
+    },
+    tooltip: {
+      ...tooltipBox,
+      trigger: 'axis',
+      axisPointer: { type: 'line', lineStyle: { color: theme.text, type: 'dashed' } },
+      formatter: (params: unknown) => {
+        const index = tooltipIndex(params)
+        if (index < 0 || index > last) return ''
+        return tooltipContent(
+          formatCategory(categories[index]),
+          series.map((item, order) => {
+            const value = at(item, index)
+            return {
+              label: item.label,
+              color: colors[order],
+              value: value === null ? '-' : formatTooltip(value),
+            }
+          }),
+        )
+      },
+    },
+    xAxis: {
+      type: 'category',
+      boundaryGap: false,
+      data: categories.map((category) => formatCategory(category)),
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: { color: theme.text, fontSize: 11, margin: 12, hideOverlap: true, alignMaxLabel: 'right' },
+    },
+    yAxis: {
+      type: 'value',
+      splitNumber: 4,
+      axisLabel: {
+        color: theme.text,
+        fontSize: 11,
+        formatter: (value: number) => (Number.isFinite(value) ? formatValue(value) : ''),
+      },
+      splitLine: { lineStyle: { color: theme.grid } },
+      // Keep a goal line on the canvas even when nothing reaches it yet.
+      max: reference
+        ? (extent: { max: number }) => (reference.value > extent.max ? reference.value * 1.05 : null)
+        : undefined,
+    },
+    series: series.map((item, order) => ({
+      type: 'line',
+      name: item.label,
+      data: categories.map((_, index) => at(item, index)),
+      showSymbol: categories.length === 1,
+      symbol: 'circle',
+      symbolSize: 8,
+      lineStyle: { color: colors[order], width: 2, type: item.dashed ? 'dashed' : 'solid' },
+      itemStyle: { color: colors[order] },
+      areaStyle: item.area ? { color: colors[order], opacity: 0.12 } : undefined,
+      markLine:
+        reference && order === 0
+          ? {
+              silent: true,
+              symbol: 'none',
+              data: [{ yAxis: reference.value }],
+              lineStyle: { color: theme.text, type: 'dashed', width: 1 },
+              label: {
+                position: 'insideStartTop',
+                color: theme.text,
+                fontSize: 11,
+                formatter: () => reference.label,
+              },
+            }
+          : undefined,
+    })),
+  }
 
-  // aspect-auto overrides the container's default aspect-video, so the explicit
-  // height wins instead of fighting the ratio.
+  const label = series
+    .map((item) => {
+      const value = last >= 0 ? at(item, last) : null
+      return value === null
+        ? item.label
+        : `${item.label}: ${formatCategory(categories[last])} ${formatTooltip(value)}`
+    })
+    .join(', ')
+
   return (
-    <ChartContainer
-      config={config}
-      className={cn('aspect-auto w-full', className)}
-      style={{ height }}
-    >
-      <RechartsAreaChart data={data} margin={{ left: 4, right: 8, top: 8 }}>
-        <defs>
-          {series.map((item) => (
-            <linearGradient key={item.key} id={`fill-${item.key}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor={item.color} stopOpacity={0.28} />
-              <stop offset="95%" stopColor={item.color} stopOpacity={0.02} />
-            </linearGradient>
-          ))}
-        </defs>
-
-        <CartesianGrid vertical={false} strokeDasharray="3 3" />
-
-        <XAxis
-          dataKey={CATEGORY_KEY}
-          tickLine={false}
-          axisLine={false}
-          tickMargin={10}
-          minTickGap={24}
-          tickFormatter={(value: unknown) => {
-            const category = Number(value)
-            if (!Number.isFinite(category)) return ''
-            return formatCategory ? formatCategory(category) : String(category)
-          }}
-        />
-
-        <YAxis
-          tickLine={false}
-          axisLine={false}
-          tickMargin={8}
-          width={64}
-          tickFormatter={(value: unknown) => {
-            const tick = Number(value)
-            return Number.isFinite(tick) ? formatValue(tick) : ''
-          }}
-        />
-
-        {reference ? (
-          <ReferenceLine
-            y={reference.value}
-            stroke="var(--muted-foreground)"
-            strokeDasharray="4 4"
-            label={{
-              value: reference.label,
-              position: 'insideTopRight',
-              fill: 'var(--muted-foreground)',
-              fontSize: 11,
-            }}
-          />
-        ) : null}
-
-        <ChartTooltip
-          cursor={{ stroke: 'var(--muted-foreground)', strokeWidth: 1, strokeDasharray: '3 3' }}
-          content={
-            <ChartTooltipContent
-              labelFormatter={(_label, payload) => {
-                const category = chartCategory(payload)
-                if (category === null) return ''
-                return formatCategory ? formatCategory(category) : String(category)
-              }}
-              formatter={(value, name) => {
-                const item = series.find((entry) => entry.key === name)
-                const amount = Number(value)
-                return (
-                  <div className="flex w-full items-center justify-between gap-6">
-                    <span className="text-muted-foreground flex items-center gap-1.5">
-                      <span
-                        aria-hidden
-                        className="size-2 shrink-0 rounded-[2px]"
-                        style={{ backgroundColor: item?.color }}
-                      />
-                      {item?.label ?? String(name)}
-                    </span>
-                    <span className="text-foreground font-medium tabular-nums">
-                      {Number.isFinite(amount) ? formatTooltip(amount) : '—'}
-                    </span>
-                  </div>
-                )
-              }}
-            />
-          }
-        />
-
-        {series.map((item) => (
-          <Area
-            key={item.key}
-            dataKey={item.key}
-            /*
-             * `ChartTooltipContent` only calls the custom formatter when the
-             * payload item has a `name`. Recharts leaves it undefined unless it
-             * is set here, so without this the tooltip silently falls back to
-             * raw `toLocaleString` numbers with no currency and no label.
-             */
-            name={item.key}
-            type="monotone"
-            stroke={item.color}
-            strokeWidth={2}
-            strokeDasharray={item.dashed ? '5 4' : undefined}
-            fill={item.area ? `url(#fill-${item.key})` : 'transparent'}
-            fillOpacity={item.area ? 1 : 0}
-            dot={false}
-            activeDot={{ r: 3, strokeWidth: 2 }}
-            isAnimationActive={false}
-          />
-        ))}
-      </RechartsAreaChart>
-    </ChartContainer>
+    <div className={className}>
+      {series.length > 1 ? <ChartLegend items={series} /> : null}
+      <EChart option={option} height={height} label={label} />
+    </div>
   )
 }
