@@ -79,6 +79,8 @@ export const th = {
       clearAll: 'ล้างทั้งหมด',
       showTable: 'ดูตารางรายปี',
       hideTable: 'ซ่อนตาราง',
+      showForm: 'แสดง',
+      hideForm: 'ซ่อน',
       exportData: 'สำรองข้อมูล',
       importData: 'นำเข้าข้อมูล',
     },

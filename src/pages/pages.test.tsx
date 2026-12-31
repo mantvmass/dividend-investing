@@ -19,7 +19,10 @@ import { TooltipProvider } from '@/shared/ui/tooltip'
 const d = dictionaries.th
 
 afterEach(cleanup)
-beforeEach(() => localStorage.clear())
+beforeEach(() => {
+  localStorage.clear()
+  sessionStorage.clear()
+})
 
 function renderPage(page: ReactNode, entry = '/') {
   return render(
@@ -44,6 +47,23 @@ describe('every page renders', () => {
     expect(screen.getByText(d.dividend.summary.yieldOnCost)).toBeDefined()
     // The default plan must produce a real number, not a dash.
     expect(screen.queryAllByText('—')).toHaveLength(0)
+  })
+
+  test('the assumptions fold away and stay folded on the next tool', () => {
+    renderPage(<DividendPage />, '/dividend')
+    const header = () => screen.getByRole('button', { name: d.common.sections.assumptions })
+    const form = () => document.getElementById(header().getAttribute('aria-controls')!)!
+    expect(form().hidden).toBe(false)
+    fireEvent.click(header())
+    expect(header().getAttribute('aria-expanded')).toBe('false')
+    expect(form().hidden).toBe(true)
+    expect(screen.getByText(d.dividend.summary.annualIncome)).toBeDefined()
+
+    cleanup()
+    renderPage(<ValuationPage />, '/valuation')
+    expect(form().hidden).toBe(true)
+    fireEvent.click(header())
+    expect(form().hidden).toBe(false)
   })
 
   test('the yearly table opens and closes', () => {

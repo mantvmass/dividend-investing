@@ -80,6 +80,8 @@ export const en: Dictionary = {
       clearAll: 'Clear all',
       showTable: 'Show yearly table',
       hideTable: 'Hide table',
+      showForm: 'Show',
+      hideForm: 'Hide',
       exportData: 'Back up',
       importData: 'Import',
     },
